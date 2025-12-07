@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Toko Elegan — Jual Beli</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#0f1724;
+      --accent:#0ea5ff;
+      --glass: rgba(255,255,255,0.03);
+      --soft:#94a3b8;
+      --led1: #e6f0ff;
+      --led2: #5eead4;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Arial;color:#e6eef8;background:linear-gradient(180deg,#071027 0%, #071428 60%);min-height:100vh}
+
+    /* Top bar with running LED */
+    .topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:relative;z-index:10}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,#0ea5ff33,#fff1 60%);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+    .title{font-size:18px;font-weight:700}
+    .led-strip{position:absolute;left:0;right:0;top:0;height:6px;overflow:hidden}
+    .led-run{height:100%;background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.22) 30%, rgba(94,234,212,0.9) 50%, rgba(255,255,255,0.22) 70%, transparent 100%);background-size:300% 100%;animation:move 3s linear infinite}
+    @keyframes move{from{background-position:0 0}to{background-position:300% 0}}
+
+    /* container */
+    .container{max-width:1100px;margin:30px auto;padding:18px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+
+    /* product list */
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);padding:14px;border-radius:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    .product-image{height:140px;border-radius:8px;background:linear-gradient(135deg,#0ea5ff22,rgba(255,255,255,0.02));display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--soft)}
+    .pname{margin-top:10px;font-weight:700}
+    .price{margin-top:6px;color:var(--accent);font-weight:700}
+    .qty{display:flex;align-items:center;gap:8px;margin-top:10px}
+    .btn{background:linear-gradient(90deg,var(--accent),#60a5fa);border:none;color:#06203b;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer}
+    .icon-btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#cfe7ff;padding:6px 10px;border-radius:8px;cursor:pointer}
+
+    /* cart */
+    .cart{position:sticky;top:20px}
+    .cart h3{margin:0 0 12px 0}
+    .cart-box{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .cart-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    .cart-item:last-child{border-bottom:none}
+    .small{font-size:13px;color:var(--soft)}
+    .total{display:flex;justify-content:space-between;margin-top:12px;font-weight:800}
+
+    /* checkout area */
+    .checkout{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+    .input, select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#e6eef8}
+
+    /* overlay name modal */
+    .overlay{position:fixed;inset:0;background:linear-gradient(180deg,rgba(2,6,23,0.85),rgba(2,6,23,0.95));display:flex;align-items:center;justify-content:center;z-index:50}
+    .modal{background:linear-gradient(180deg,#071428,#07182a);padding:26px;border-radius:12px;min-width:320px;border:1px solid rgba(255,255,255,0.04);text-align:center}
+    .modal h2{margin:0 0 10px 0}
+    .loading{margin-top:14px;height:8px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+    .loading-bar{height:100%;width:0;background:linear-gradient(90deg,#fff,#60a5fa);animation:load 2s forwards}
+    @keyframes load{to{width:100%}}
+
+    /* small screens */
+    @media(max-width:880px){.grid{grid-template-columns:1fr}.cart{position:static}}
+
+    /* subtle micro animations */
+    .card{transition:transform .18s ease,box-shadow .18s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(2,6,23,0.7)}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">TE</div>
+      <div>
+        <div class="title">Toko Elegan</div>
+        <div style="font-size:12px;color:var(--soft)">Tampilan keren • LED berjalan</div>
+      </div>
+    </div>
+    <div style="color:var(--soft);font-weight:700">Gratis Kirim (simulasi)</div>
+    <div class="led-strip"><div class="led-run"></div></div>
+  </div>
+
+  <div class="container">
+    <div class="grid">
+      <div>
+        <div id="productsArea">
+          <h2 style="color:#dff4ff;margin:6px 0">Pilih Produk</h2>
+          <div class="products" id="products"></div>
+        </div>
+      </div>
+
+      <div class="cart">
+        <h3 style="color:#dff4ff">Keranjang</h3>
+        <div class="cart-box">
+          <div id="cartItems"></div>
+          <div class="total"><div>Total</div><div id="totalPrice">Rp 0</div></div>
+
+          <div class="checkout">
+            <label class="small">Pilih Payment</label>
+            <select id="payment" class="input">
+              <option value="Dana">Dana</option>
+              <option value="QRIS">QRIS</option>
+              <option value="Gopay">Gopay</option>
+              <option value="Bank">Bank</option>
+            </select>
+
+            <button id="waButton" class="btn">untuk melanjutkan pergi ke whatshap</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- overlay for name input -->
+  <div id="overlay" class="overlay">
+    <div class="modal">
+      <h2>Halo! Siapa namamu?</h2>
+      <input id="buyerNameInput" class="input" placeholder="Masukkan nama pembeli" />
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
+        <button id="startBtn" class="btn">Mulai Belanja</button>
+      </div>
+      <div style="margin-top:10px;color:var(--soft);font-size:13px">Nama akan dikirim ke WhatsApp saat checkout</div>
+    </div>
+  </div>
+
+  <!-- loading modal (appears after pressing start) -->
+  <div id="loadingOverlay" class="overlay" style="display:none">
+    <div class="modal">
+      <h2>Memuat produk...</h2>
+      <div class="loading"><div class="loading-bar"></div></div>
+      <div style="margin-top:10px;color:var(--soft);font-size:13px">Mohon tunggu sebentar</div>
+    </div>
+  </div>
+
+  <script>
+    // --- sample product data ---
+    const PRODUCTS = [
+      {id:1,name:'Kaos Premium',price:75000,desc:'Kaos bahan katun premium warna hitam'},
+      {id:2,name:'Hoodie Zipper',price:175000,desc:'Hoodie tebal, resleting kuat'},
+      {id:3,name:'Sneakers Putih',price:250000,desc:'Sneakers casual sol karet'},
+      {id:4,name:'Topi Snapback',price:65000,desc:'Topi stylish logo minimal'},
+      {id:5,name:'Tas Selempang',price:120000,desc:'Tas anti air ukuran sedang'}
+    ];
+
+    // state
+    let cart = {} // id -> qty
+    let buyerName = ''
+
+    // utils
+    const rupiah = (n)=> 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+    // render products
+    const productsEl = document.getElementById('products')
+    function renderProducts(){
+      productsEl.innerHTML = ''
+      PRODUCTS.forEach(p=>{
+        const card = document.createElement('div')
+        card.className = 'card'
+        card.innerHTML = `
+          <div class="product-image">🛍️</div>
+          <div class="pname">${p.name}</div>
+          <div class="small">${p.desc}</div>
+          <div class="price">${rupiah(p.price)}</div>
+          <div class="qty">
+            <button class="icon-btn" data-action="dec" data-id="${p.id}">-</button>
+            <div style="min-width:36px;text-align:center" id="q-${p.id}">0</div>
+            <button class="icon-btn" data-action="inc" data-id="${p.id}">+</button>
+            <button class="btn" data-action="add" data-id="${p.id}">Tambah</button>
+          </div>
+        `
+        productsEl.appendChild(card)
+      })
+    }
+
+    function updateQtyDisplay(id){
+      const el = document.getElementById('q-'+id)
+      el && (el.textContent = cart[id] || 0)
+    }
+
+    // render cart
+    const cartItemsEl = document.getElementById('cartItems')
+    const totalPriceEl = document.getElementById('totalPrice')
+    function renderCart(){
+      cartItemsEl.innerHTML = ''
+      let total = 0
+      const ids = Object.keys(cart)
+      if(ids.length === 0){
+        cartItemsEl.innerHTML = '<div style="color:var(--soft);padding:8px">Belum ada barang di keranjang</div>'
+      } else {
+        ids.forEach(i=>{
+          const id = Number(i)
+          const qty = cart[id]
+          const p = PRODUCTS.find(x=>x.id===id)
+          const sub = p.price * qty
+          total += sub
+          const div = document.createElement('div')
+          div.className = 'cart-item'
+          div.innerHTML = `
+            <div>
+              <div style="font-weight:700">${p.name} <span class="small">x${qty}</span></div>
+              <div class="small">${rupiah(p.price)} each</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:800">${rupiah(sub)}</div>
+              <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end">
+                <button class="icon-btn" data-action="dec_cart" data-id="${id}">-</button>
+                <button class="icon-btn" data-action="inc_cart" data-id="${id}">+</button>
+                <button class="icon-btn" data-action="remove" data-id="${id}">hapus</button>
+              </div>
+            </div>
+          `
+          cartItemsEl.appendChild(div)
+        })
+      }
+      totalPriceEl.textContent = rupiah(total)
+    }
+
+    // event delegation for product buttons
+    document.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button')
+      if(!btn) return
+      const action = btn.dataset.action
+      const id = btn.dataset.id && Number(btn.dataset.id)
+      if(action === 'inc'){
+        cart[id] = (cart[id]||0) + 1
+        updateQtyDisplay(id)
+        renderCart()
+      } else if(action === 'dec'){
+        if(cart[id]){cart[id] = Math.max(0, cart[id]-1); if(cart[id]===0) delete cart[id]}
+        updateQtyDisplay(id)
+        renderCart()
+      } else if(action === 'add'){
+        cart[id] = (cart[id]||0) + 1
+        updateQtyDisplay(id)
+        renderCart()
+      } else if(action === 'inc_cart'){
+        cart[id] = (cart[id]||0) + 1
+        updateQtyDisplay(id)
+        renderCart()
+      } else if(action === 'dec_cart'){
+        if(cart[id]){cart[id] = Math.max(0, cart[id]-1); if(cart[id]===0) delete cart[id]}
+        updateQtyDisplay(id)
+        renderCart()
+      } else if(action === 'remove'){
+        delete cart[id]
+        updateQtyDisplay(id)
+        renderCart()
+      }
+    })
+
+    // buyer name / modal flow
+    const overlay = document.getElementById('overlay')
+    const startBtn = document.getElementById('startBtn')
+    const buyerInput = document.getElementById('buyerNameInput')
+    const loadingOverlay = document.getElementById('loadingOverlay')
+
+    startBtn.addEventListener('click', ()=>{
+      const val = buyerInput.value && buyerInput.value.trim()
+      if(!val){buyerInput.style.borderColor='tomato';buyerInput.focus();return}
+      buyerName = val
+      overlay.style.display='none'
+      loadingOverlay.style.display='flex'
+      // show loading animation then hide
+      setTimeout(()=>{
+        loadingOverlay.style.display='none'
+        // products already rendered - nothing else
+      },1800)
+    })
+
+    // WhatsApp checkout button
+    const waButton = document.getElementById('waButton')
+    waButton.addEventListener('click', ()=>{
+      if(!buyerName){alert('Nama pembeli belum diisi. Silakan muat ulang halaman.');return}
+      const ids = Object.keys(cart)
+      if(ids.length === 0){alert('Keranjang kosong. Pilih produk terlebih dahulu.');return}
+      const payment = document.getElementById('payment').value
+      let total = 0
+      let lines = []
+      ids.forEach(i=>{
+        const id = Number(i)
+        const qty = cart[id]
+        const p = PRODUCTS.find(x=>x.id===id)
+        const sub = p.price * qty
+        total += sub
+        lines.push(`- ${p.name} x${qty} = ${rupiah(sub)}`)
+      })
+      const text = `halo kak, saya ingin membeli\nnama produk:\n${lines.join('\n')}\nharga:${rupiah(total)}\npayment:${payment}\natas nama:${buyerName}`
+      const number = '6281220568534'
+      const url = `https://wa.me/${number}?text=` + encodeURIComponent(text)
+      // open whatsapp in new tab
+      window.open(url,'_blank')
+    })
+
+    // init
+    renderProducts()
+    renderCart()
+  </script>
+</body>
+</html>
